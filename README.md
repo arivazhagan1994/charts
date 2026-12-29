@@ -20,7 +20,6 @@ Use the **Get sample CSV** button in the dashboard to download an example file. 
 - `styles.css` — responsive visual design
 - `js/app.js` — upload, header selectors, value filtering, KPIs, and export controls
 - `js/charts/sankey.js` — source-to-destination Sankey chart
-- `js/charts/monthly-trend.js` — monthly totals chart
 - `js/charts/source-breakdown.js` — selected-month source ranking
 
 Apache ECharts and SheetJS are loaded from their public CDNs, so the charts and spreadsheet imports require an internet connection.

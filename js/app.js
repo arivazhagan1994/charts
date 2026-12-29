@@ -23,7 +23,6 @@
 
   const chartInstances = {
     flow: window.FlowCharts.sankey(document.getElementById("flow-chart")),
-    trend: window.FlowCharts.monthlyTrend(document.getElementById("trend-chart")),
     sources: window.FlowCharts.sourceBreakdown(document.getElementById("source-chart"))
   };
 
@@ -34,7 +33,6 @@
         document.getElementById(id).textContent = "—";
       });
       chartInstances.flow.update([]);
-      chartInstances.trend.update([], "");
       chartInstances.sources.update([]);
       return;
     }
@@ -49,7 +47,6 @@
     document.getElementById("metric-destinations").textContent = formatNumber(new Set(selectedRows.map((row) => row.target)).size);
     document.getElementById("metric-connections").textContent = formatNumber(new Set(selectedRows.map((row) => `${row.source}\u0000${row.target}`)).size);
     chartInstances.flow.update(selectedRows);
-    chartInstances.trend.update(rows, activeMonth, months);
     chartInstances.sources.update(selectedRows);
   }
 
