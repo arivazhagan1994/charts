@@ -52,7 +52,7 @@
               <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01" /></svg>
             </div>
             <strong>Need a hand?</strong>
-            <p>Use a CSV or Excel file with source, target, value, and month columns.</p>
+            <p>Upload a CSV or Excel file, then choose its source, target, and month/value columns from the visible filters.</p>
             <a href="#data-guide">View data guide <span aria-hidden="true">↗</span></a>
           </div>
           <div class="profile">
@@ -97,13 +97,14 @@
         <section class="filter-row" aria-label="Dashboard filters">
           <div class="filter-copy">
             <span class="filter-icon">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M7.5 3v4M16.5 3v4M4 9.5h16" /></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16M9 3v4M15 10v4M8 17v4" /></svg>
             </span>
-            <span><strong>Reporting period</strong><small>Choose a month to explore</small></span>
+            <span><strong>Column filters</strong><small>Select the file headers to chart</small></span>
           </div>
-          <label class="month-select-label" for="month-select">Month</label>
-          <select id="month-select" aria-label="Select reporting month"></select>
-          <span id="dataset-label" class="dataset-label"><span></span> Demo dataset</span>
+          <label class="column-filter" for="mapping-source">Source<select id="mapping-source" disabled><option>Upload a file first</option></select></label>
+          <label class="column-filter" for="mapping-target">Target<select id="mapping-target" disabled><option>Upload a file first</option></select></label>
+          <label class="column-filter" for="mapping-value">Value<select id="mapping-value" disabled><option>Upload a file first</option></select></label>
+          <span id="dataset-label" class="dataset-label"><span></span> No file loaded</span>
         </section>
 
         <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
@@ -177,7 +178,7 @@
 
         <section class="data-guide" id="data-guide">
           <div class="guide-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" /><path d="M14 3.5v5h5M9 13h6M9 16.5h6" /></svg></div>
-          <div><h2>Your data, your story.</h2><p>Upload a <strong>.csv</strong> or <strong>.xlsx</strong> file with <code>source</code>, <code>target</code>, <code>value</code>, and <code>month</code> columns. One row represents one flow.</p></div>
+          <div><h2>Your data, your story.</h2><p>Upload a <strong>.csv</strong> or <strong>.xlsx</strong> file, then choose its source, target, and value columns. Month names such as <code>Apr</code>, <code>May</code>, and <code>Jun</code> can be selected as value columns.</p></div>
           <button class="text-button" id="guide-sample-button" type="button">Download sample <span aria-hidden="true">→</span></button>
         </section>
         <footer class="footer"><span>Flowboard <span class="footer-dot">•</span> Flow analytics made clear</span><span>Charts powered by Apache ECharts</span></footer>

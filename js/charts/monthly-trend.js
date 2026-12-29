@@ -5,10 +5,10 @@
 
     return {
       chart,
-      update(rows, selectedMonth) {
+      update(rows, selectedMonth, availableMonths = []) {
         const totals = new Map();
         rows.forEach((row) => totals.set(row.month, (totals.get(row.month) || 0) + row.value));
-        const months = Array.from(totals.keys()).sort((a, b) => a.localeCompare(b));
+        const months = Array.from(new Set([...availableMonths, ...totals.keys()])).sort(compareMonths);
 
         chart.setOption({
           animationDuration: 550,
@@ -20,7 +20,7 @@
             textStyle: { color: "#eef2ff", fontFamily: "DM Sans, sans-serif", fontSize: 11 },
             formatter(items) {
               const point = items[0];
-              return `${point.axisValue}<br/><span style="color:#9d8aff">Total flow</span> &nbsp;${formatValue(point.value)}`;
+              return `${displayMonth(point.axisValue)}<br/><span style="color:#9d8aff">Total flow</span> &nbsp;${formatValue(point.value)}`;
             }
           },
           xAxis: {
@@ -42,7 +42,7 @@
           series: [{
             type: "line",
             data: months.map((month) => ({
-              value: totals.get(month),
+              value: totals.get(month) || 0,
               symbolSize: month === selectedMonth ? 8 : 5,
               itemStyle: { color: month === selectedMonth ? "#e5dcff" : "#a78bfa", borderColor: "#a78bfa", borderWidth: 2 }
             })),
@@ -63,10 +63,34 @@
   };
 
   function shortMonth(value) {
+    const monthOnly = /^month-(\d{2})$/.exec(value);
+    if (monthOnly) return ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"][Number(monthOnly[1]) - 1] || value;
     const date = new Date(`${value}-01T00:00:00`);
     return Number.isNaN(date.getTime())
       ? value
       : new Intl.DateTimeFormat(undefined, { month: "short", year: "2-digit" }).format(date);
+  }
+
+  function displayMonth(value) {
+    const monthOnly = /^month-(\d{2})$/.exec(value);
+    if (monthOnly) return ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"][Number(monthOnly[1]) - 1] || value;
+    const date = /^(\d{4})-(\d{2})$/.exec(value);
+    return date
+      ? new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(new Date(`${value}-01T00:00:00`))
+      : value;
+  }
+
+  function compareMonths(left, right) {
+    const leftMonth = /^month-(\d{2})$/.exec(left);
+    const rightMonth = /^month-(\d{2})$/.exec(right);
+    if (leftMonth && rightMonth) return Number(leftMonth[1]) - Number(rightMonth[1]);
+
+    const leftYearMonth = /^(\d{4})-(\d{2})$/.exec(left);
+    const rightYearMonth = /^(\d{4})-(\d{2})$/.exec(right);
+    if (leftYearMonth && rightYearMonth) {
+      return Number(leftYearMonth[1]) * 12 + Number(leftYearMonth[2]) - Number(rightYearMonth[1]) * 12 - Number(rightYearMonth[2]);
+    }
+    return left.localeCompare(right);
   }
 
   function compactValue(value) {

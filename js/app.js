@@ -1,70 +1,24 @@
 (function () {
-  const demoRows = [
-    { source: "Direct sales", target: "North America", value: 128, month: "2025-01" },
-    { source: "Direct sales", target: "Europe", value: 84, month: "2025-01" },
-    { source: "Partner network", target: "North America", value: 96, month: "2025-01" },
-    { source: "Partner network", target: "Asia Pacific", value: 64, month: "2025-01" },
-    { source: "Online store", target: "Europe", value: 112, month: "2025-01" },
-    { source: "Online store", target: "Asia Pacific", value: 78, month: "2025-01" },
-    { source: "Enterprise", target: "North America", value: 142, month: "2025-01" },
-    { source: "Enterprise", target: "Europe", value: 91, month: "2025-01" },
-    { source: "Direct sales", target: "North America", value: 146, month: "2025-02" },
-    { source: "Direct sales", target: "Europe", value: 91, month: "2025-02" },
-    { source: "Partner network", target: "North America", value: 107, month: "2025-02" },
-    { source: "Partner network", target: "Asia Pacific", value: 81, month: "2025-02" },
-    { source: "Online store", target: "Europe", value: 126, month: "2025-02" },
-    { source: "Online store", target: "Asia Pacific", value: 90, month: "2025-02" },
-    { source: "Enterprise", target: "North America", value: 158, month: "2025-02" },
-    { source: "Enterprise", target: "Europe", value: 105, month: "2025-02" },
-    { source: "Direct sales", target: "North America", value: 153, month: "2025-03" },
-    { source: "Direct sales", target: "Europe", value: 103, month: "2025-03" },
-    { source: "Partner network", target: "North America", value: 121, month: "2025-03" },
-    { source: "Partner network", target: "Asia Pacific", value: 88, month: "2025-03" },
-    { source: "Online store", target: "Europe", value: 143, month: "2025-03" },
-    { source: "Online store", target: "Asia Pacific", value: 97, month: "2025-03" },
-    { source: "Enterprise", target: "North America", value: 174, month: "2025-03" },
-    { source: "Enterprise", target: "Europe", value: 117, month: "2025-03" },
-    { source: "Direct sales", target: "North America", value: 164, month: "2025-04" },
-    { source: "Direct sales", target: "Europe", value: 116, month: "2025-04" },
-    { source: "Partner network", target: "North America", value: 134, month: "2025-04" },
-    { source: "Partner network", target: "Asia Pacific", value: 102, month: "2025-04" },
-    { source: "Online store", target: "Europe", value: 157, month: "2025-04" },
-    { source: "Online store", target: "Asia Pacific", value: 108, month: "2025-04" },
-    { source: "Enterprise", target: "North America", value: 189, month: "2025-04" },
-    { source: "Enterprise", target: "Europe", value: 126, month: "2025-04" },
-    { source: "Direct sales", target: "North America", value: 181, month: "2025-05" },
-    { source: "Direct sales", target: "Europe", value: 128, month: "2025-05" },
-    { source: "Partner network", target: "North America", value: 149, month: "2025-05" },
-    { source: "Partner network", target: "Asia Pacific", value: 113, month: "2025-05" },
-    { source: "Online store", target: "Europe", value: 169, month: "2025-05" },
-    { source: "Online store", target: "Asia Pacific", value: 122, month: "2025-05" },
-    { source: "Enterprise", target: "North America", value: 208, month: "2025-05" },
-    { source: "Enterprise", target: "Europe", value: 139, month: "2025-05" },
-    { source: "Direct sales", target: "North America", value: 197, month: "2025-06" },
-    { source: "Direct sales", target: "Europe", value: 139, month: "2025-06" },
-    { source: "Partner network", target: "North America", value: 163, month: "2025-06" },
-    { source: "Partner network", target: "Asia Pacific", value: 127, month: "2025-06" },
-    { source: "Online store", target: "Europe", value: 184, month: "2025-06" },
-    { source: "Online store", target: "Asia Pacific", value: 135, month: "2025-06" },
-    { source: "Enterprise", target: "North America", value: 226, month: "2025-06" },
-    { source: "Enterprise", target: "Europe", value: 151, month: "2025-06" }
-  ];
-
-  const monthSelect = document.getElementById("month-select");
   const fileInput = document.getElementById("file-input");
   const statusMessage = document.getElementById("status-message");
   const datasetLabel = document.getElementById("dataset-label");
-  let rows = demoRows;
+  const columnSelects = {
+    source: document.getElementById("mapping-source"),
+    target: document.getElementById("mapping-target"),
+    value: document.getElementById("mapping-value")
+  };
+  const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  let workbookData = null;
+  let rows = [];
+  let availableMonths = [];
   let activeMonth = "";
 
   if (!window.echarts) {
-    statusMessage.textContent = "Apache ECharts could not be loaded. Check your internet connection and reload the dashboard.";
-    statusMessage.classList.add("visible", "error");
+    showMessage("Apache ECharts could not be loaded. Check your internet connection and reload the dashboard.", "error");
     return;
   }
   if (!window.XLSX) {
-    statusMessage.textContent = "The spreadsheet reader could not be loaded. Check your internet connection and reload the dashboard.";
-    statusMessage.classList.add("visible", "error");
+    showMessage("The spreadsheet reader could not be loaded. Check your internet connection and reload the dashboard.", "error");
   }
 
   const chartInstances = {
@@ -73,100 +27,177 @@
     sources: window.FlowCharts.sourceBreakdown(document.getElementById("source-chart"))
   };
 
-  function refreshDashboard(preferredMonth) {
-    const months = Array.from(new Set(rows.map((row) => row.month))).sort((a, b) => a.localeCompare(b));
-    if (!months.length) throw new Error("No usable reporting months were found in the data.");
+  function renderDashboard(preferredMonth) {
+    if (!rows.length && !availableMonths.length) {
+      activeMonth = "";
+      ["metric-total", "metric-sources", "metric-destinations", "metric-connections"].forEach((id) => {
+        document.getElementById(id).textContent = "—";
+      });
+      chartInstances.flow.update([]);
+      chartInstances.trend.update([], "");
+      chartInstances.sources.update([]);
+      return;
+    }
 
-    const previousMonth = preferredMonth || monthSelect.value;
-    monthSelect.replaceChildren(...months.map((month) => {
-      const option = document.createElement("option");
-      option.value = month;
-      option.textContent = displayMonth(month);
-      return option;
-    }));
-    activeMonth = months.includes(previousMonth) ? previousMonth : months[months.length - 1];
-    monthSelect.value = activeMonth;
-
+    const months = [...availableMonths].sort(compareMonths);
+    activeMonth = months.includes(preferredMonth) ? preferredMonth : months[months.length - 1];
     const selectedRows = rows.filter((row) => row.month === activeMonth);
     const total = selectedRows.reduce((sum, row) => sum + row.value, 0);
-    const sourceCount = new Set(selectedRows.map((row) => row.source)).size;
-    const destinationCount = new Set(selectedRows.map((row) => row.target)).size;
-    const pathCount = new Set(selectedRows.map((row) => `${row.source}\u0000${row.target}`)).size;
 
     document.getElementById("metric-total").textContent = formatNumber(total);
-    document.getElementById("metric-sources").textContent = formatNumber(sourceCount);
-    document.getElementById("metric-destinations").textContent = formatNumber(destinationCount);
-    document.getElementById("metric-connections").textContent = formatNumber(pathCount);
+    document.getElementById("metric-sources").textContent = formatNumber(new Set(selectedRows.map((row) => row.source)).size);
+    document.getElementById("metric-destinations").textContent = formatNumber(new Set(selectedRows.map((row) => row.target)).size);
+    document.getElementById("metric-connections").textContent = formatNumber(new Set(selectedRows.map((row) => `${row.source}\u0000${row.target}`)).size);
     chartInstances.flow.update(selectedRows);
-    chartInstances.trend.update(rows, activeMonth);
+    chartInstances.trend.update(rows, activeMonth, months);
     chartInstances.sources.update(selectedRows);
   }
 
-  function displayMonth(month) {
-    const date = /^\d{4}-\d{2}$/.test(month) ? new Date(`${month}-01T00:00:00`) : new Date(month);
-    return Number.isNaN(date.getTime())
-      ? month
-      : new Intl.DateTimeFormat(undefined, { month: "long", year: "numeric" }).format(date);
+  function parseMonthHeader(header) {
+    const text = String(header).trim().toLowerCase();
+    const monthName = "(jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)";
+    const byName = text.match(new RegExp(`^${monthName}(?:[\\s,_/-]+(\\d{4}))?$`, "i"));
+    const yearFirst = text.match(new RegExp(`^(\\d{4})[\\s,_/-]+${monthName}$`, "i"));
+    const numeric = text.match(/^(\d{4})[-/](\d{1,2})$/);
+    const label = byName?.[1] || yearFirst?.[2];
+    const month = label
+      ? monthNames.findIndex((name) => name.toLowerCase().startsWith(label.slice(0, 3))) + 1
+      : Number(numeric?.[2]);
+    if (!month || month > 12) return null;
+
+    const year = byName?.[2] || yearFirst?.[1] || numeric?.[1];
+    return {
+      key: year ? `${year}-${String(month).padStart(2, "0")}` : `month-${String(month).padStart(2, "0")}`,
+      month
+    };
+  }
+
+  function compareMonths(left, right) {
+    const leftMonth = /^month-(\d{2})$/.exec(left);
+    const rightMonth = /^month-(\d{2})$/.exec(right);
+    if (leftMonth && rightMonth) return Number(leftMonth[1]) - Number(rightMonth[1]);
+    const leftYearMonth = /^(\d{4})-(\d{2})$/.exec(left);
+    const rightYearMonth = /^(\d{4})-(\d{2})$/.exec(right);
+    if (leftYearMonth && rightYearMonth) {
+      return Number(leftYearMonth[1]) * 12 + Number(leftYearMonth[2]) - Number(rightYearMonth[1]) * 12 - Number(rightYearMonth[2]);
+    }
+    return left.localeCompare(right);
   }
 
   function formatNumber(value) {
     return new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 }).format(value);
   }
 
-  function normalizeMonth(value) {
-    const text = String(value).trim();
-    const yearMonth = text.match(/^(\d{4})[-/](\d{1,2})/);
-    if (yearMonth) return `${yearMonth[1]}-${yearMonth[2].padStart(2, "0")}`;
-
-    const date = new Date(text);
-    if (!Number.isNaN(date.getTime())) {
-      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
-    }
-    return text;
-  }
-
-  function normalizeHeaders(record) {
-    const normalized = {};
-    Object.entries(record).forEach(([key, value]) => {
-      normalized[String(key).trim().toLowerCase()] = value;
+  function suggestColumn(headers, aliases, excluded = new Set()) {
+    return headers.findIndex((header, index) => {
+      if (excluded.has(index)) return false;
+      const normalized = header.toLowerCase().replace(/[^a-z0-9]/g, "");
+      return aliases.some((alias) => normalized.includes(alias));
     });
-    return normalized;
   }
 
-  function parseRecords(records) {
-    if (!records.length) throw new Error("The selected file has no data rows.");
-    const normalizedRecords = records.map(normalizeHeaders);
-    const required = ["source", "target", "value", "month"];
-    const missing = required.filter((field) => !Object.hasOwn(normalizedRecords[0], field));
-    if (missing.length) {
-      throw new Error(`Missing required column${missing.length > 1 ? "s" : ""}: ${missing.join(", ")}. Required columns are source, target, value, and month.`);
-    }
+  function valueColumnIndexes(headers, sourceIndex, targetIndex) {
+    const available = headers.map((_, index) => index).filter((index) => index !== sourceIndex && index !== targetIndex);
+    const monthIndexes = available.filter((index) => parseMonthHeader(headers[index]));
+    return monthIndexes.length ? monthIndexes : available;
+  }
 
+  function setSelectOptions(select, headers, indexes, selectedIndex) {
+    select.replaceChildren(...indexes.map((index) => {
+      const option = document.createElement("option");
+      option.value = String(index);
+      option.textContent = `${headers[index]} (column ${index + 1})`;
+      return option;
+    }));
+    select.disabled = indexes.length === 0;
+    if (indexes.includes(selectedIndex)) select.value = String(selectedIndex);
+  }
+
+  function prepareColumnFilters(headers) {
+    const sourceIndex = suggestColumn(headers, ["source", "from", "origin", "sender", "start"]);
+    const targetIndex = suggestColumn(headers, ["target", "destination", "dest", "receiver", "to", "end"], new Set([sourceIndex]));
+    const allIndexes = headers.map((_, index) => index);
+    setSelectOptions(columnSelects.source, headers, allIndexes, sourceIndex >= 0 ? sourceIndex : 0);
+    setSelectOptions(columnSelects.target, headers, allIndexes, targetIndex >= 0 ? targetIndex : Math.min(1, headers.length - 1));
+
+    const source = Number(columnSelects.source.value);
+    const target = Number(columnSelects.target.value);
+    const valueIndexes = valueColumnIndexes(headers, source, target);
+    const suggestedValue = valueIndexes.find((index) => parseMonthHeader(headers[index]))
+      ?? suggestColumn(headers, ["value", "amount", "volume", "weight", "count", "total"], new Set([source, target]));
+    setSelectOptions(columnSelects.value, headers, valueIndexes, suggestedValue >= 0 ? suggestedValue : valueIndexes[0]);
+  }
+
+  function parseWideRows(sourceIndex, targetIndex, monthIndexes) {
     const parsed = [];
-    normalizedRecords.forEach((record, index) => {
-      const source = String(record.source ?? "").trim();
-      const target = String(record.target ?? "").trim();
-      const rawValue = record.value;
-      const value = typeof rawValue === "number" ? rawValue : Number(String(rawValue ?? "").replaceAll(",", "").trim());
-      const month = normalizeMonth(record.month ?? "");
-      if (!source || !target || !month || !Number.isFinite(value) || value <= 0) {
-        throw new Error(`Row ${index + 2} needs a source, target, month, and a positive numeric value.`);
-      }
-      parsed.push({ source, target, value, month });
+    workbookData.records.forEach((record, rowIndex) => {
+      if (!record || record.every((cell) => String(cell ?? "").trim() === "")) return;
+      const source = String(record[sourceIndex] ?? "").trim();
+      const target = String(record[targetIndex] ?? "").trim();
+
+      monthIndexes.forEach((monthIndex) => {
+        const rawValue = record[monthIndex];
+        if (rawValue === "" || rawValue === null || rawValue === undefined) return;
+        const value = typeof rawValue === "number" ? rawValue : Number(String(rawValue).replaceAll(",", "").trim());
+        if (!Number.isFinite(value)) throw new Error(`Row ${rowIndex + 2} has an invalid number in "${workbookData.headers[monthIndex]}".`);
+        if (value <= 0) return;
+        if (!source || !target) throw new Error(`Row ${rowIndex + 2} needs both a source and target for its values.`);
+        const month = parseMonthHeader(workbookData.headers[monthIndex]);
+        parsed.push({
+          source,
+          target,
+          value,
+          month: month?.key || workbookData.headers[monthIndex]
+        });
+      });
     });
-    if (!parsed.length) throw new Error("No valid flow rows were found.");
     return parsed;
+  }
+
+  function updateFromColumnFilters() {
+    if (!workbookData) return;
+    const sourceIndex = Number(columnSelects.source.value);
+    const targetIndex = Number(columnSelects.target.value);
+    if (sourceIndex === targetIndex) {
+      showMessage("Choose different columns for Source and Target.", "error");
+      return;
+    }
+
+    const indexes = valueColumnIndexes(workbookData.headers, sourceIndex, targetIndex);
+    if (!indexes.length) {
+      showMessage("Choose a file with at least one Value column.", "error");
+      return;
+    }
+    const selectedValueIndex = Number(columnSelects.value.value);
+    if (selectedValueIndex === sourceIndex || selectedValueIndex === targetIndex || !indexes.includes(selectedValueIndex)) {
+      setSelectOptions(columnSelects.value, workbookData.headers, indexes, indexes[0]);
+    }
+
+    const recognizedMonthIndexes = indexes.filter((index) => parseMonthHeader(workbookData.headers[index]));
+    const monthIndexes = recognizedMonthIndexes.length ? recognizedMonthIndexes : [Number(columnSelects.value.value)];
+    try {
+      const importedRows = parseWideRows(sourceIndex, targetIndex, monthIndexes);
+      availableMonths = monthIndexes.map((index) => parseMonthHeader(workbookData.headers[index])?.key || workbookData.headers[index]);
+      const selectedHeader = workbookData.headers[Number(columnSelects.value.value)];
+      const selectedMonth = parseMonthHeader(selectedHeader)?.key || selectedHeader;
+      rows = importedRows;
+      renderDashboard(selectedMonth);
+      showMessage(`Showing ${formatNumber(rows.length)} positive flows from ${workbookData.fileName}. Negative and zero values are ignored.`, "success");
+    } catch (error) {
+      showMessage(error.message || "The selected columns could not be read.", "error");
+    }
   }
 
   function showMessage(message, type) {
     statusMessage.textContent = message;
     statusMessage.classList.add("visible");
     statusMessage.classList.toggle("error", type === "error");
+    statusMessage.classList.toggle("success", type === "success");
   }
 
   function clearMessage() {
     statusMessage.textContent = "";
-    statusMessage.classList.remove("visible", "error");
+    statusMessage.classList.remove("visible", "error", "success");
   }
 
   function loadWorkbook(file) {
@@ -175,20 +206,32 @@
       const workbook = XLSX.read(buffer, { type: "array", cellDates: true });
       const firstSheet = workbook.Sheets[workbook.SheetNames[0]];
       if (!firstSheet) throw new Error("The selected workbook does not contain a worksheet.");
-      const records = XLSX.utils.sheet_to_json(firstSheet, { defval: "", raw: false });
-      return parseRecords(records);
+      const matrix = XLSX.utils.sheet_to_json(firstSheet, { header: 1, defval: "", raw: false });
+      const headerIndex = matrix.findIndex((record) => record.some((cell) => String(cell ?? "").trim() !== ""));
+      if (headerIndex < 0) throw new Error("The selected file does not contain a header row.");
+      const headers = matrix[headerIndex].map((header, index) => String(header ?? "").trim() || `Column ${index + 1}`);
+      if (headers.length < 3) throw new Error("Choose a file with at least three columns for Source, Target, and Value.");
+      return { headers, records: matrix.slice(headerIndex + 1), fileName: file.name };
     });
+  }
+
+  function updateDatasetLabel(fileName) {
+    const indicator = document.createElement("span");
+    datasetLabel.replaceChildren(indicator, document.createTextNode(fileName));
+    datasetLabel.classList.add("uploaded");
   }
 
   function downloadSample() {
     const csv = [
-      "source,target,value,month",
-      "Direct sales,North America,128,2025-01",
-      "Direct sales,Europe,84,2025-01",
-      "Partner network,North America,96,2025-01",
-      "Partner network,Asia Pacific,64,2025-01",
-      "Direct sales,North America,146,2025-02",
-      "Direct sales,Europe,91,2025-02"
+      "source,target,Apr,May,Jun",
+      "Direct sales,North America,128,146,197",
+      "Direct sales,Europe,84,91,139",
+      "Partner network,North America,96,107,163",
+      "Partner network,Asia Pacific,64,81,127",
+      "Online store,Europe,112,126,184",
+      "Online store,Asia Pacific,78,90,135",
+      "Enterprise,North America,142,158,226",
+      "Enterprise,Europe,91,105,151"
     ].join("\r\n");
     const link = document.createElement("a");
     link.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
@@ -200,21 +243,29 @@
   document.getElementById("upload-button").addEventListener("click", () => fileInput.click());
   document.getElementById("sample-button").addEventListener("click", downloadSample);
   document.getElementById("guide-sample-button").addEventListener("click", downloadSample);
-  monthSelect.addEventListener("change", () => refreshDashboard(monthSelect.value));
+  columnSelects.source.addEventListener("change", () => {
+    if (!workbookData) return;
+    const indexes = valueColumnIndexes(workbookData.headers, Number(columnSelects.source.value), Number(columnSelects.target.value));
+    setSelectOptions(columnSelects.value, workbookData.headers, indexes, indexes[0]);
+    updateFromColumnFilters();
+  });
+  columnSelects.target.addEventListener("change", () => {
+    if (!workbookData) return;
+    const indexes = valueColumnIndexes(workbookData.headers, Number(columnSelects.source.value), Number(columnSelects.target.value));
+    setSelectOptions(columnSelects.value, workbookData.headers, indexes, indexes[0]);
+    updateFromColumnFilters();
+  });
+  columnSelects.value.addEventListener("change", updateFromColumnFilters);
 
   fileInput.addEventListener("change", async (event) => {
     const file = event.target.files[0];
     if (!file) return;
     clearMessage();
     try {
-      const parsed = await loadWorkbook(file);
-      rows = parsed;
-      refreshDashboard();
-      const indicator = document.createElement("span");
-      datasetLabel.replaceChildren(indicator);
-      datasetLabel.append(document.createTextNode(file.name));
-      datasetLabel.classList.add("uploaded");
-      showMessage(`Loaded ${formatNumber(rows.length)} flow rows from ${file.name}. Select a month to explore the updated charts.`, "success");
+      workbookData = await loadWorkbook(file);
+      prepareColumnFilters(workbookData.headers);
+      updateDatasetLabel(file.name);
+      updateFromColumnFilters();
     } catch (error) {
       showMessage(error.message || "The selected file could not be read.", "error");
     } finally {
@@ -229,25 +280,22 @@
         showMessage("That chart is not available to export.", "error");
         return;
       }
-      const format = button.dataset.format;
       const image = instance.chart.getDataURL({
-        type: format,
+        type: button.dataset.format,
         pixelRatio: 2,
         backgroundColor: "#111a2d",
         excludeComponents: ["toolbox"]
       });
       const link = document.createElement("a");
       link.href = image;
-      link.download = `flowboard-${button.dataset.export.replace("-chart", "")}-${activeMonth}.${format === "jpeg" ? "jpg" : "png"}`;
+      link.download = `flowboard-${button.dataset.export.replace("-chart", "")}-${activeMonth || "data"}.${button.dataset.format === "jpeg" ? "jpg" : "png"}`;
       link.click();
     });
   });
 
-  if (!window.echarts) {
-    showMessage("Apache ECharts could not be loaded. Check your internet connection and reload the dashboard.", "error");
-    return;
+  if (window.XLSX) {
+    showMessage("Upload a CSV or Excel file. The Source, Target, and Value filters will use its header row.", "success");
   }
-
-  refreshDashboard();
+  renderDashboard();
   window.addEventListener("resize", () => Object.values(chartInstances).forEach((item) => item.chart.resize()));
 })();
