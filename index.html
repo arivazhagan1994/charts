@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b1020" />
+    <title>Flowboard — Flow analytics</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+    <script src="https://cdn.jsdelivr.net/npm/echarts@6.1.0/dist/echarts.min.js"></script>
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <script src="js/charts/sankey.js" defer></script>
+    <script src="js/charts/monthly-trend.js" defer></script>
+    <script src="js/charts/source-breakdown.js" defer></script>
+    <script src="js/app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Main navigation">
+        <a class="brand" href="#" aria-label="Flowboard home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 32 32" fill="none">
+              <path d="M5 8h8l6 8h8M5 24h8l6-8h8" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="5" cy="8" r="2" fill="currentColor" />
+              <circle cx="5" cy="24" r="2" fill="currentColor" />
+              <circle cx="27" cy="16" r="2" fill="currentColor" />
+            </svg>
+          </span>
+          <span class="brand-name">flowboard<span class="brand-dot">.</span></span>
+        </a>
+
+        <div class="side-label">WORKSPACE</div>
+        <nav class="side-nav">
+          <a class="nav-link active" href="#overview">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="8" rx="2" /><rect x="14" y="3" width="7" height="5" rx="2" /><rect x="14" y="12" width="7" height="9" rx="2" /><rect x="3" y="15" width="7" height="6" rx="2" /></svg>
+            <span>Overview</span>
+          </a>
+          <a class="nav-link" href="#flow-analysis">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5l4 5h7M4 17h5l4-5h7" /><circle cx="4" cy="7" r="1.5" /><circle cx="4" cy="17" r="1.5" /><circle cx="20" cy="12" r="1.5" /></svg>
+            <span>Flow analysis</span>
+          </a>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="help-card">
+            <div class="help-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M9.6 9a2.5 2.5 0 1 1 4.2 1.8c-1.1 1-1.8 1.3-1.8 2.7M12 17h.01" /></svg>
+            </div>
+            <strong>Need a hand?</strong>
+            <p>Use a CSV or Excel file with source, target, value, and month columns.</p>
+            <a href="#data-guide">View data guide <span aria-hidden="true">↗</span></a>
+          </div>
+          <div class="profile">
+            <div class="avatar" aria-hidden="true">F</div>
+            <div class="profile-copy"><strong>Flow workspace</strong><span>Personal dashboard</span></div>
+            <span class="profile-menu" aria-hidden="true">···</span>
+          </div>
+        </div>
+      </aside>
+
+      <main class="main-content" id="overview">
+        <header class="topbar">
+          <div class="breadcrumbs"><span>Workspace</span><span class="crumb-separator">/</span><strong>Overview</strong></div>
+          <div class="topbar-right">
+            <span class="live-status"><span></span> All changes saved</span>
+            <button class="icon-button" type="button" aria-label="Notifications">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 9a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4" /></svg>
+              <i aria-hidden="true"></i>
+            </button>
+          </div>
+        </header>
+
+        <section class="page-heading">
+          <div>
+            <div class="eyebrow"><span class="eyebrow-mark"></span> FLOW ANALYTICS</div>
+            <h1>See where value <span>flows.</span></h1>
+            <p class="page-description">Explore the connections behind your data, month by month.</p>
+          </div>
+          <div class="heading-actions">
+            <input id="file-input" class="visually-hidden" type="file" accept=".csv,.xlsx,.xls" />
+            <button class="button button-secondary" id="upload-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5M5 14v5h14v-5" /></svg>
+              Upload data
+            </button>
+            <button class="button button-primary" id="sample-button" type="button">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m0 0 4.5-4.5M12 15l-4.5-4.5M5 17v4h14v-4" /></svg>
+              Get sample CSV
+            </button>
+          </div>
+        </section>
+
+        <section class="filter-row" aria-label="Dashboard filters">
+          <div class="filter-copy">
+            <span class="filter-icon">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2" /><path d="M7.5 3v4M16.5 3v4M4 9.5h16" /></svg>
+            </span>
+            <span><strong>Reporting period</strong><small>Choose a month to explore</small></span>
+          </div>
+          <label class="month-select-label" for="month-select">Month</label>
+          <select id="month-select" aria-label="Select reporting month"></select>
+          <span id="dataset-label" class="dataset-label"><span></span> Demo dataset</span>
+        </section>
+
+        <div id="status-message" class="status-message" role="status" aria-live="polite"></div>
+
+        <section class="metrics-grid" aria-label="Selected month summary">
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Total flow</span><span class="metric-icon metric-icon-purple"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h5l4 5h7M4 17h5l4-5h7" /></svg></span></div>
+            <div class="metric-value" id="metric-total">—</div>
+            <div class="metric-foot"><span class="metric-dot purple"></span><span>Across all connections</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Active sources</span><span class="metric-icon metric-icon-blue"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="6" r="2.5" /><circle cx="6" cy="18" r="2.5" /><path d="M8.5 6h4l4 6h2M8.5 18h4l4-6" /></svg></span></div>
+            <div class="metric-value" id="metric-sources">—</div>
+            <div class="metric-foot"><span class="metric-dot blue"></span><span>Sending value this month</span></div>
+          </article>
+          <article class="metric-card">
+            <div class="metric-top"><span class="metric-label">Destinations</span><span class="metric-icon metric-icon-teal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h5l4 6h7M4 18h5l4-6h7" /><circle cx="4" cy="6" r="1.5" /><circle cx="4" cy="18" r="1.5" /></svg></span></div>
+            <div class="metric-value" id="metric-destinations">—</div>
+            <div class="metric-foot"><span class="metric-dot teal"></span><span>Receiving value this month</span></div>
+          </article>
+          <article class="metric-card metric-card-highlight">
+            <div class="metric-top"><span class="metric-label">Connections</span><span class="metric-icon metric-icon-amber"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 15.5 15.5 8.5M7 9a3 3 0 0 1 4.2-4.2l1.5 1.5M17 15a3 3 0 0 1-4.2 4.2l-1.5-1.5" /></svg></span></div>
+            <div class="metric-value" id="metric-connections">—</div>
+            <div class="metric-foot"><span class="metric-dot amber"></span><span>Unique source → target paths</span></div>
+          </article>
+        </section>
+
+        <section class="chart-card sankey-card" id="flow-analysis">
+          <div class="chart-heading">
+            <div>
+              <div class="chart-title-row"><span class="chart-kicker">01</span><h2>Flow map</h2><span class="chart-badge"><span></span> Sankey</span></div>
+              <p>Follow each connection from its source to its destination.</p>
+            </div>
+            <div class="chart-actions">
+              <button class="export-button" type="button" data-export="flow-chart" data-format="png"><span class="export-file export-png">PNG</span> PNG</button>
+              <button class="export-button" type="button" data-export="flow-chart" data-format="jpeg"><span class="export-file export-jpg">JPG</span> JPG</button>
+            </div>
+          </div>
+          <div id="flow-chart" class="chart sankey-chart" role="img" aria-label="Sankey diagram showing source-to-destination flows"></div>
+          <div class="chart-legend"><span><i class="legend-source"></i> Source</span><span><i class="legend-flow"></i> Flow size represents value</span><span><i class="legend-destination"></i> Destination</span></div>
+        </section>
+
+        <section class="secondary-grid">
+          <article class="chart-card secondary-card">
+            <div class="chart-heading">
+              <div>
+                <div class="chart-title-row"><span class="chart-kicker">02</span><h2>Monthly flow</h2></div>
+                <p>Compare total value across reporting periods.</p>
+              </div>
+              <div class="chart-actions">
+                <button class="export-button compact-export" type="button" data-export="trend-chart" data-format="png"><span class="export-file export-png">PNG</span></button>
+                <button class="export-button compact-export" type="button" data-export="trend-chart" data-format="jpeg"><span class="export-file export-jpg">JPG</span></button>
+              </div>
+            </div>
+            <div id="trend-chart" class="chart secondary-chart" role="img" aria-label="Monthly flow trend chart"></div>
+          </article>
+          <article class="chart-card secondary-card">
+            <div class="chart-heading">
+              <div>
+                <div class="chart-title-row"><span class="chart-kicker">03</span><h2>Top sources</h2></div>
+                <p>Biggest contributors in the selected month.</p>
+              </div>
+              <div class="chart-actions">
+                <button class="export-button compact-export" type="button" data-export="source-chart" data-format="png"><span class="export-file export-png">PNG</span></button>
+                <button class="export-button compact-export" type="button" data-export="source-chart" data-format="jpeg"><span class="export-file export-jpg">JPG</span></button>
+              </div>
+            </div>
+            <div id="source-chart" class="chart secondary-chart" role="img" aria-label="Top source values chart"></div>
+          </article>
+        </section>
+
+        <section class="data-guide" id="data-guide">
+          <div class="guide-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7l4 4V20a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4.5a1 1 0 0 1 1-1Z" /><path d="M14 3.5v5h5M9 13h6M9 16.5h6" /></svg></div>
+          <div><h2>Your data, your story.</h2><p>Upload a <strong>.csv</strong> or <strong>.xlsx</strong> file with <code>source</code>, <code>target</code>, <code>value</code>, and <code>month</code> columns. One row represents one flow.</p></div>
+          <button class="text-button" id="guide-sample-button" type="button">Download sample <span aria-hidden="true">→</span></button>
+        </section>
+        <footer class="footer"><span>Flowboard <span class="footer-dot">•</span> Flow analytics made clear</span><span>Charts powered by Apache ECharts</span></footer>
+      </main>
+    </div>
+  </body>
+</html>
